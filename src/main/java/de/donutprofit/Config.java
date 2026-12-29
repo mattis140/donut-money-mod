@@ -1,0 +1,48 @@
+package de.donutprofit;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Saved settings. The profit itself is not saved, so closing the game resets it. */
+public final class Config {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("donutprofit.json");
+
+	public int x = 4;
+	public int y = 40;
+	public boolean visible = true;
+	public List<String> patterns = new ArrayList<>(IncomeParser.defaultPatterns());
+
+	public static Config load() {
+		if (Files.exists(FILE)) {
+			try {
+				Config config = GSON.fromJson(Files.readString(FILE), Config.class);
+				if (config != null && config.patterns != null) {
+					new IncomeParser(config.patterns); // throws if a regex is broken
+					return config;
+				}
+			} catch (IOException | RuntimeException e) {
+				DonutProfitClient.LOGGER.error("Could not read {}, using defaults", FILE, e);
+				return new Config(); // keep the broken file so it can be fixed
+			}
+		}
+		Config config = new Config();
+		config.save();
+		return config;
+	}
+
+	public void save() {
+		try {
+			Files.writeString(FILE, GSON.toJson(this));
+		} catch (IOException e) {
+			DonutProfitClient.LOGGER.error("Could not save {}", FILE, e);
+		}
+	}
+}
