@@ -15,17 +15,29 @@ public final class Config {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("donutprofit.json");
 
+	private static final int PATTERN_VERSION = 2;
+
+	public int patternVersion;
 	public int x = 4;
 	public int y = 40;
 	public boolean visible = true;
 	public List<String> patterns = new ArrayList<>(IncomeParser.defaultPatterns());
+	public List<String> spentPatterns = new ArrayList<>(IncomeParser.defaultSpentPatterns());
 
 	public static Config load() {
 		if (Files.exists(FILE)) {
 			try {
 				Config config = GSON.fromJson(Files.readString(FILE), Config.class);
-				if (config != null && config.patterns != null) {
+				if (config != null && config.patterns != null && config.spentPatterns != null) {
 					new IncomeParser(config.patterns); // throws if a regex is broken
+					new IncomeParser(config.spentPatterns);
+					if (config.patternVersion < PATTERN_VERSION) {
+						// saved by an older mod version: take over the new patterns
+						config.patterns = new ArrayList<>(IncomeParser.defaultPatterns());
+						config.spentPatterns = new ArrayList<>(IncomeParser.defaultSpentPatterns());
+						config.patternVersion = PATTERN_VERSION;
+						config.save();
+					}
 					return config;
 				}
 			} catch (IOException | RuntimeException e) {
@@ -34,6 +46,7 @@ public final class Config {
 			}
 		}
 		Config config = new Config();
+		config.patternVersion = PATTERN_VERSION;
 		config.save();
 		return config;
 	}

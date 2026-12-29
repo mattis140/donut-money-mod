@@ -25,18 +25,33 @@ public final class IncomeParser {
 		);
 	}
 
+	/** Money you spend. If the line shows a tax, it is added to the amount. */
+	public static List<String> defaultSpentPatterns() {
+		String tax = "(?: \\(\\+\\$ ?(?<tax>\\d[\\d,]*(?:\\.\\d+)?[KMBTkmbt]?) tax\\))?";
+		return List.of(
+				"You paid " + NAME + " " + MONEY + tax,
+				// auction house (and probably shop) purchases
+				"You bought .+ for " + MONEY + tax,
+				"You added " + MONEY + " to .+ bounty\\.?" + tax
+		);
+	}
+
 	private final List<Pattern> patterns;
 
 	public IncomeParser(List<String> regexes) {
 		patterns = regexes.stream().map(Pattern::compile).toList();
 	}
 
-	/** Returns the earned amount, or null if the line is not income. */
+	/** Returns the amount (plus tax if shown), or null if no pattern matches. */
 	public BigDecimal parse(String line) {
 		for (Pattern pattern : patterns) {
 			Matcher matcher = pattern.matcher(line.trim());
 			if (matcher.matches()) {
-				return toNumber(matcher.group("amount"));
+				BigDecimal amount = toNumber(matcher.group("amount"));
+				if (pattern.namedGroups().containsKey("tax") && matcher.group("tax") != null) {
+					amount = amount.add(toNumber(matcher.group("tax")));
+				}
+				return amount;
 			}
 		}
 		return null;
@@ -50,6 +65,8 @@ public final class IncomeParser {
 	}
 
 	public static String format(BigDecimal amount) {
+		String sign = amount.signum() < 0 ? "-" : "+";
+		amount = amount.abs();
 		String[] units = {"", "K", "M", "B", "T"};
 		int unit = 0;
 		BigDecimal thousand = BigDecimal.valueOf(1000);
@@ -59,6 +76,6 @@ public final class IncomeParser {
 		}
 		amount = amount.setScale(2, java.math.RoundingMode.DOWN);
 		String number = amount.signum() == 0 ? "0" : amount.stripTrailingZeros().toPlainString();
-		return "+$" + number + units[unit];
+		return sign + "$" + number + units[unit];
 	}
 }

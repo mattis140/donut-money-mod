@@ -25,6 +25,7 @@ public class DonutProfitClient implements ClientModInitializer {
 	public static Config config;
 
 	private static IncomeParser parser;
+	private static IncomeParser spentParser;
 	private static BigDecimal profit = BigDecimal.ZERO;
 	private static String lastLine = "";
 	private static long lastTime;
@@ -39,6 +40,7 @@ public class DonutProfitClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		config = Config.load();
 		parser = new IncomeParser(config.patterns);
+		spentParser = new IncomeParser(config.spentPatterns);
 
 		// chat and action bar messages sent by the server
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> onMessage(message.getString(), overlay));
@@ -99,7 +101,11 @@ public class DonutProfitClient implements ClientModInitializer {
 		}
 
 		BigDecimal amount = parser.parse(line);
-		if (amount == null) return;
+		if (amount == null) {
+			BigDecimal spent = spentParser.parse(line);
+			if (spent == null) return;
+			amount = spent.negate();
+		}
 
 		// the action bar can send the same text again while it is visible
 		long now = System.currentTimeMillis();
