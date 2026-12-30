@@ -1,4 +1,6 @@
 {
   "key.donutprofit.history": "Open payment history",
-  "key.category.donutprofit.main": "Donut Profit"
+  "key.category.donutprofit.main": "Donut Profit",
+  "key.donutprofit.streak_up": "Increase win streak",
+  "key.donutprofit.streak_reset": "Reset win streak"
 }
