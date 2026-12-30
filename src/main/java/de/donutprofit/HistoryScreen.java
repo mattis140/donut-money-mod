@@ -1,7 +1,7 @@
 package de.donutprofit;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -15,32 +15,39 @@ import java.util.List;
 public class HistoryScreen extends Screen {
 	private static final DateTimeFormatter TIME =
 			DateTimeFormatter.ofPattern("dd.MM. HH:mm").withZone(ZoneId.systemDefault());
-	private static final int ROW = 12;
-	private static final int TOP = 68;
+	private static final int ROW = 16;
+
+	private static final int ACCENT = 0xFF66FFCC;
+	private static final int BAR = 0xFF262A33;
+	private static final String[] TABS = {"All", "Income", "Spent"};
+	private static final int[] FILTERS = {0, 1, -1};
 
 	/** 0 = all, 1 = income, -1 = spent */
 	private int filter;
 	private int scroll;
 
 	public HistoryScreen() {
-		super(Component.literal("Payment History"));
+		super(Component.literal("PAYMENT HISTORY"));
 	}
 
-	@Override
-	protected void init() {
-		int left = width / 2 - 125;
-		addFilterButton("All", 0, left);
-		addFilterButton("Income", 1, left + 85);
-		addFilterButton("Spent", -1, left + 170);
-		addRenderableWidget(Button.builder(Component.literal("Close"), button -> onClose())
-				.bounds(width / 2 - 40, height - 28, 80, 20).build());
+	private int panelWidth() {
+		return Math.min(361, width - 16);
 	}
 
-	private void addFilterButton(String label, int value, int x) {
-		addRenderableWidget(Button.builder(Component.literal(label), button -> {
-			filter = value;
-			scroll = 0;
-		}).bounds(x, 24, 80, 20).build());
+	private int panelHeight() {
+		return Math.min(212, height - 16);
+	}
+
+	private int left() {
+		return (width - panelWidth()) / 2;
+	}
+
+	private int top() {
+		return (height - panelHeight()) / 2;
+	}
+
+	private int visibleRows() {
+		return Math.max(1, (panelHeight() - 51 - 26) / ROW);
 	}
 
 	/** Newest first. */
@@ -53,15 +60,53 @@ public class HistoryScreen extends Screen {
 		return result;
 	}
 
-	private int visibleRows() {
-		return Math.max(1, (height - TOP - 34) / ROW);
+	@Override
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+		super.renderBackground(graphics, mouseX, mouseY, delta);
+		int x = left();
+		int y = top();
+		int w = panelWidth();
+		int h = panelHeight();
+		graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, ACCENT);
+		graphics.fill(x, y, x + w, y + h, 0xFF16181D);
+		graphics.fill(x, y, x + w, y + 21, BAR);
+		graphics.fill(x, y + h - 24, x + w, y + h, BAR);
 	}
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 		super.render(graphics, mouseX, mouseY, delta);
+		int x = left();
+		int y = top();
+		int w = panelWidth();
+		int h = panelHeight();
+
+		graphics.drawString(font, title, x + 10, y + 7, ACCENT, true);
+		graphics.fill(x + w - 18, y + 3, x + w - 4, y + 17, 0xFFA83C3C);
+		graphics.drawCenteredString(font, "x", x + w - 11, y + 5, 0xFFFFFFFF);
+
+		for (int i = 0; i < TABS.length; i++) {
+			int tabX = x + 10 + i * 64;
+			boolean selected = filter == FILTERS[i];
+			graphics.fill(tabX, y + 27, tabX + 60, y + 43, selected ? ACCENT : 0xFF3A3F4A);
+			graphics.drawString(font, TABS[i], tabX + 30 - font.width(TABS[i]) / 2, y + 31,
+					selected ? 0xFF10231D : 0xFFFFFFFF, false);
+		}
+
 		List<History.Entry> list = shown();
 		scroll = Math.max(0, Math.min(scroll, list.size() - visibleRows()));
+		if (list.isEmpty()) {
+			graphics.drawCenteredString(font, "No transactions yet.", x + w / 2, y + 66, 0xFFAAAAAA);
+		}
+		for (int i = scroll; i < Math.min(list.size(), scroll + visibleRows()); i++) {
+			History.Entry entry = list.get(i);
+			int rowY = y + 51 + (i - scroll) * ROW;
+			if ((i - scroll) % 2 == 0) graphics.fill(x + 10, rowY, x + w - 10, rowY + ROW, 0xFF20242C);
+			int color = entry.amount().signum() < 0 ? 0xFFFF5555 : 0xFF55FF55;
+			graphics.drawString(font, TIME.format(Instant.ofEpochMilli(entry.time())), x + 14, rowY + 4, 0xFFAAAAAA, false);
+			graphics.drawString(font, IncomeParser.format(entry.amount()), x + 82, rowY + 4, color, false);
+			graphics.drawString(font, font.plainSubstrByWidth(entry.text(), w - 147), x + 133, rowY + 4, 0xFFFFFFFF, false);
+		}
 
 		BigDecimal income = BigDecimal.ZERO;
 		BigDecimal spent = BigDecimal.ZERO;
@@ -69,26 +114,33 @@ public class HistoryScreen extends Screen {
 			if (entry.amount().signum() > 0) income = income.add(entry.amount());
 			else spent = spent.add(entry.amount());
 		}
+		String spentText = "Spent " + IncomeParser.format(spent);
+		graphics.drawString(font, "Income " + IncomeParser.format(income), x + 10, y + h - 16, 0xFF55FF55, true);
+		graphics.drawString(font, spentText, x + w - 10 - font.width(spentText), y + h - 16, 0xFFFF5555, true);
+	}
 
-		graphics.drawCenteredString(font, title, width / 2, 10, 0xFFFFFFFF);
-		graphics.drawCenteredString(font, "Total income " + IncomeParser.format(income)
-				+ "   Total spent " + IncomeParser.format(spent), width / 2, 52, 0xFFAAAAAA);
-
-		if (list.isEmpty()) {
-			graphics.drawCenteredString(font, "No transactions yet.", width / 2, TOP + 10, 0xFFAAAAAA);
-			return;
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (event.button() == 0) {
+			int x = left();
+			int y = top();
+			if (inside(event, x + panelWidth() - 18, y + 3, 14, 14)) {
+				onClose();
+				return true;
+			}
+			for (int i = 0; i < TABS.length; i++) {
+				if (inside(event, x + 10 + i * 64, y + 27, 60, 16)) {
+					filter = FILTERS[i];
+					scroll = 0;
+					return true;
+				}
+			}
 		}
+		return super.mouseClicked(event, doubleClick);
+	}
 
-		int left = Math.max(8, width / 2 - 200);
-		int textWidth = Math.min(400, width - 16) - 135;
-		for (int i = scroll; i < Math.min(list.size(), scroll + visibleRows()); i++) {
-			History.Entry entry = list.get(i);
-			int y = TOP + (i - scroll) * ROW;
-			int color = entry.amount().signum() < 0 ? 0xFFFF5555 : 0xFF55FF55;
-			graphics.drawString(font, TIME.format(Instant.ofEpochMilli(entry.time())), left, y, 0xFFAAAAAA, true);
-			graphics.drawString(font, IncomeParser.format(entry.amount()), left + 70, y, color, true);
-			graphics.drawString(font, font.plainSubstrByWidth(entry.text(), textWidth), left + 135, y, 0xFFFFFFFF, true);
-		}
+	private static boolean inside(MouseButtonEvent event, int x, int y, int w, int h) {
+		return event.x() >= x && event.x() < x + w && event.y() >= y && event.y() < y + h;
 	}
 
 	@Override
