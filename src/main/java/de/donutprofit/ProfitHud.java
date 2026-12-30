@@ -8,10 +8,29 @@ public final class ProfitHud {
 	private static final int PROFIT_HEIGHT = 34;
 	private static final int STREAK_HEIGHT = 16;
 
+	private static final int AUCTION_HEIGHT = 38;
+
+	private static boolean auctionShown() {
+		return DonutProfitClient.config.showAuction && DonutProfitClient.auction != null;
+	}
+
+	private static String[] auctionLines() {
+		Auction auction = DonutProfitClient.auction;
+		long now = System.currentTimeMillis();
+		Auction.Bid leader = auction.leader();
+		return new String[]{
+				"AUCTION: " + auction.item,
+				auction.running(now) ? "Time left: " + auction.timeLeft(now) : "Ended",
+				leader == null ? "Start bid: " + Auction.money(auction.startBid)
+						: leader.player() + ": " + Auction.money(leader.total())
+		};
+	}
+
 	public static int height() {
 		Config config = DonutProfitClient.config;
 		int height = config.showProfit ? PROFIT_HEIGHT : 0;
 		if (config.showStreak) height += (height > 0 ? 2 : 0) + STREAK_HEIGHT;
+		if (auctionShown()) height += (height > 0 ? 2 : 0) + AUCTION_HEIGHT;
 		return height;
 	}
 
@@ -25,6 +44,9 @@ public final class ProfitHud {
 		}
 		if (config.showStreak) {
 			width = Math.max(width, client.font.width("WIN STREAK: " + DonutProfitClient.streak()));
+		}
+		if (auctionShown()) {
+			for (String line : auctionLines()) width = Math.max(width, client.font.width(line));
 		}
 		return width + 12;
 	}
@@ -49,10 +71,20 @@ public final class ProfitHud {
 		}
 
 		if (config.showStreak) {
-			int top = y + height() - STREAK_HEIGHT;
+			int top = y + (config.showProfit ? PROFIT_HEIGHT + 2 : 0);
 			graphics.fill(x, top, x + width, top + STREAK_HEIGHT, 0x90000000);
 			graphics.fill(x, top, x + 2, top + STREAK_HEIGHT, 0xFFFFAA00);
 			graphics.drawString(client.font, "WIN STREAK: " + DonutProfitClient.streak(), x + 7, top + 4, 0xFFFFAA00, true);
+		}
+
+		if (auctionShown()) {
+			int top = y + height() - AUCTION_HEIGHT;
+			graphics.fill(x, top, x + width, top + AUCTION_HEIGHT, 0x90000000);
+			graphics.fill(x, top, x + 2, top + AUCTION_HEIGHT, 0xFF55AAFF);
+			String[] lines = auctionLines();
+			for (int i = 0; i < lines.length; i++) {
+				graphics.drawString(client.font, lines[i], x + 7, top + 4 + i * 11, i == 0 ? 0xFF55AAFF : 0xFFFFFFFF, true);
+			}
 		}
 	}
 }

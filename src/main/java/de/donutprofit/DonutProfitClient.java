@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -29,6 +30,9 @@ public class DonutProfitClient implements ClientModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger("donutprofit");
 	public static Config config;
 	public static History history;
+	/** the current or last auction, null if there is none */
+	static Auction auction;
+	static AuctionLog auctionLog;
 
 	private static IncomeParser parser;
 	private static IncomeParser spentParser;
@@ -54,6 +58,9 @@ public class DonutProfitClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		config = Config.load();
 		history = new History(FabricLoader.getInstance().getConfigDir().resolve("donutprofit-history.tsv"));
+		auctionLog = new AuctionLog(FabricLoader.getInstance().getConfigDir().resolve("donutprofit-auctions.tsv"));
+		// keep an auction that is still running when the game is closed
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> saveAuction());
 		parser = new IncomeParser(config.patterns);
 		spentParser = new IncomeParser(config.spentPatterns);
 
@@ -80,6 +87,7 @@ public class DonutProfitClient implements ClientModInitializer {
 
 		// opened one tick later, otherwise closing the chat would close the screen again
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (auction != null && !auction.running(System.currentTimeMillis())) saveAuction();
 			while (streakUpKey.consumeClick()) streak++;
 			while (streakResetKey.consumeClick()) streak = 0;
 			while (historyKey.consumeClick()) {
@@ -97,6 +105,12 @@ public class DonutProfitClient implements ClientModInitializer {
 							profit = BigDecimal.ZERO;
 							return reply(context.getSource(), "Profit reset.");
 						}))));
+	}
+
+	static void saveAuction() {
+		if (auction == null) return;
+		AuctionLog.Result result = auction.finish();
+		if (result != null) auctionLog.add(result);
 	}
 
 	private static int reply(FabricClientCommandSource source, String text) {
@@ -127,7 +141,14 @@ public class DonutProfitClient implements ClientModInitializer {
 		lastTime = now;
 		if (!repeat) {
 			profit = profit.add(amount);
-			history.add(now, amount, line);
+			String player = History.playerName(line);
+			if (auction != null && player != null && auction.running(now)) {
+				// payments during an auction belong to the auction, not to the payment history
+				if (amount.signum() > 0) auction.payment(player, amount, now);
+				else auction.sent(player, amount.negate());
+			} else {
+				history.add(now, amount, line);
+			}
 		}
 	}
 }

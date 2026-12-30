@@ -23,6 +23,7 @@ public final class Config {
 	public boolean visible = true;
 	public boolean showProfit = true;
 	public boolean showStreak = true;
+	public boolean showAuction = true;
 	public List<String> patterns = new ArrayList<>(IncomeParser.defaultPatterns());
 	public List<String> spentPatterns = new ArrayList<>(IncomeParser.defaultSpentPatterns());
 
