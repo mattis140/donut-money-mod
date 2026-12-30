@@ -32,7 +32,7 @@ public class MoveScreen extends Screen {
 		Config config = DonutProfitClient.config;
 		if (event.button() == 0
 				&& event.x() >= config.x && event.x() <= config.x + ProfitHud.width()
-				&& event.y() >= config.y && event.y() <= config.y + ProfitHud.HEIGHT) {
+				&& event.y() >= config.y && event.y() <= config.y + ProfitHud.height()) {
 			dragging = true;
 			offsetX = event.x() - config.x;
 			offsetY = event.y() - config.y;
@@ -46,7 +46,7 @@ public class MoveScreen extends Screen {
 		if (!dragging) return super.mouseDragged(event, dragX, dragY);
 		Config config = DonutProfitClient.config;
 		config.x = Math.max(0, Math.min((int) (event.x() - offsetX), width - ProfitHud.width()));
-		config.y = Math.max(0, Math.min((int) (event.y() - offsetY), height - ProfitHud.HEIGHT));
+		config.y = Math.max(0, Math.min((int) (event.y() - offsetY), height - ProfitHud.height()));
 		return true;
 	}
 

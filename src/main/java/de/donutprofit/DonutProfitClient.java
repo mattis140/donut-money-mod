@@ -37,6 +37,9 @@ public class DonutProfitClient implements ClientModInitializer {
 	private static long lastTime;
 	private static Screen pendingScreen;
 	static boolean debug;
+	static KeyMapping historyKey;
+	static KeyMapping streakUpKey;
+	static KeyMapping streakResetKey;
 	private static int streak; // not saved, starts at 0 with every game start
 
 	public static BigDecimal profit() {
@@ -68,11 +71,11 @@ public class DonutProfitClient implements ClientModInitializer {
 
 		// default key H, can be changed under Options > Controls
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("donutprofit", "main"));
-		KeyMapping historyKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+		historyKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				"key.donutprofit.history", InputConstants.Type.KEYSYM, InputConstants.KEY_H, category));
-		KeyMapping streakUpKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+		streakUpKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				"key.donutprofit.streak_up", InputConstants.Type.KEYSYM, InputConstants.KEY_J, category));
-		KeyMapping streakResetKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+		streakResetKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				"key.donutprofit.streak_reset", InputConstants.Type.KEYSYM, InputConstants.KEY_K, category));
 
 		// opened one tick later, otherwise closing the chat would close the screen again

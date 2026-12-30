@@ -1,6 +1,9 @@
 package de.donutprofit;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -26,6 +29,8 @@ public class HistoryScreen extends Screen {
 	/** 0 = all, 1 = income, -1 = spent, 2 = settings tab */
 	private int filter;
 	private int scroll;
+	/** key binding that waits for a new key, or null */
+	private KeyMapping waiting;
 
 	public HistoryScreen() {
 		super(Component.literal("DONUT PROFIT"));
@@ -97,10 +102,7 @@ public class HistoryScreen extends Screen {
 		}
 
 		if (filter == SETTINGS) {
-			drawButton(graphics, 0, "HUD: " + (DonutProfitClient.config.visible ? "On" : "Off"));
-			drawButton(graphics, 1, "Move HUD");
-			drawButton(graphics, 2, "Debug: " + (DonutProfitClient.debug ? "On" : "Off"));
-			graphics.drawString(font, "Debug writes money messages to latest.log", x + 10, y + 129, 0xFFAAAAAA, false);
+			renderSettings(graphics, x, y);
 			return;
 		}
 
@@ -131,31 +133,83 @@ public class HistoryScreen extends Screen {
 		graphics.drawString(font, spentText, x + w - 10 - font.width(spentText), y + h - 16, 0xFFFF5555, true);
 	}
 
-	private void drawButton(GuiGraphics graphics, int index, String label) {
-		int x = left() + 10;
-		int y = top() + 54 + index * 24;
-		graphics.fill(x, y, x + 140, y + 18, 0xFF3A3F4A);
-		graphics.drawString(font, label, x + 70 - font.width(label) / 2, y + 5, 0xFFFFFFFF, false);
+	private static final String[] KEY_LABELS = {"Open menu", "Streak +1", "Streak reset"};
+
+	private static KeyMapping[] keys() {
+		return new KeyMapping[]{DonutProfitClient.historyKey, DonutProfitClient.streakUpKey,
+				DonutProfitClient.streakResetKey};
+	}
+
+	private void renderSettings(GuiGraphics graphics, int x, int y) {
+		Config config = DonutProfitClient.config;
+		String[] labels = {
+				"HUD: " + onOff(config.visible),
+				"Profit: " + onOff(config.showProfit),
+				"Win Streak: " + onOff(config.showStreak),
+				"Move HUD",
+				"Debug: " + onOff(DonutProfitClient.debug)
+		};
+		for (int i = 0; i < labels.length; i++) {
+			drawButton(graphics, x + 10, y + 52 + i * 22, 140, labels[i]);
+		}
+
+		KeyMapping[] keys = keys();
+		for (int i = 0; i < keys.length; i++) {
+			int rowY = y + 52 + i * 22;
+			graphics.drawString(font, KEY_LABELS[i], x + 170, rowY + 5, 0xFFFFFFFF, false);
+			String key = keys[i] == waiting ? "> ? <" : keys[i].getTranslatedKeyMessage().getString();
+			drawButton(graphics, x + 265, rowY, 80, font.plainSubstrByWidth(key, 74));
+		}
+		graphics.drawString(font, waiting == null ? "Click a key to change it" : "Press a key (ESC cancels)",
+				x + 170, y + 125, 0xFFAAAAAA, false);
+		graphics.drawString(font, "Debug writes money messages to latest.log", x + 10, y + 170, 0xFFAAAAAA, false);
+	}
+
+	private static String onOff(boolean value) {
+		return value ? "On" : "Off";
+	}
+
+	private void drawButton(GuiGraphics graphics, int x, int y, int w, String label) {
+		graphics.fill(x, y, x + w, y + 18, 0xFF3A3F4A);
+		graphics.drawString(font, label, x + w / 2 - font.width(label) / 2, y + 5, 0xFFFFFFFF, false);
 	}
 
 	private boolean clickSettings(MouseButtonEvent event) {
-		int x = left() + 10;
-		int y = top() + 54;
+		int x = left();
+		int y = top() + 52;
 		Config config = DonutProfitClient.config;
-		if (inside(event, x, y, 140, 18)) {
-			config.visible = !config.visible;
+		KeyMapping[] keys = keys();
+		for (int i = 0; i < keys.length; i++) {
+			if (inside(event, x + 265, y + i * 22, 80, 18)) {
+				waiting = keys[i];
+				return true;
+			}
+		}
+		for (int i = 0; i < 5; i++) {
+			if (!inside(event, x + 10, y + i * 22, 140, 18)) continue;
+			switch (i) {
+				case 0 -> config.visible = !config.visible;
+				case 1 -> config.showProfit = !config.showProfit;
+				case 2 -> config.showStreak = !config.showStreak;
+				case 3 -> minecraft.setScreen(new MoveScreen());
+				default -> DonutProfitClient.debug = !DonutProfitClient.debug;
+			}
 			config.save();
 			return true;
 		}
-		if (inside(event, x, y + 24, 140, 18)) {
-			minecraft.setScreen(new MoveScreen());
-			return true;
-		}
-		if (inside(event, x, y + 48, 140, 18)) {
-			DonutProfitClient.debug = !DonutProfitClient.debug;
-			return true;
-		}
 		return false;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (waiting == null) return super.keyPressed(event);
+		if (!event.isEscape()) {
+			waiting.setKey(InputConstants.getKey(event));
+			KeyMapping.resetMapping();
+			minecraft.options.save();
+		}
+		waiting = null;
+		return true;
 	}
 
 	@Override
@@ -170,6 +224,7 @@ public class HistoryScreen extends Screen {
 			for (int i = 0; i < TABS.length; i++) {
 				if (inside(event, x + 10 + i * 64, y + 27, 60, 16)) {
 					filter = FILTERS[i];
+					waiting = null;
 					scroll = 0;
 					return true;
 				}
