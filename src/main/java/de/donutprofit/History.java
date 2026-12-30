@@ -8,10 +8,27 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** All transactions, one per line: time, amount (negative = spent), server message. */
 public final class History {
 	public record Entry(long time, BigDecimal amount, String text) {
+	}
+
+	private static final String NAME = "(?<name>\\.?\\w{1,16})";
+	private static final List<Pattern> PAYMENTS = List.of(
+			Pattern.compile("You paid " + NAME + " \\$.*"),
+			Pattern.compile(NAME + " paid you \\$.*"),
+			Pattern.compile("You were paid \\$.* by " + NAME));
+
+	/** The other player of a /pay message, or null if the message is not a payment. */
+	public static String playerName(String text) {
+		for (Pattern pattern : PAYMENTS) {
+			Matcher matcher = pattern.matcher(text);
+			if (matcher.matches()) return matcher.group("name");
+		}
+		return null;
 	}
 
 	private final Path file;

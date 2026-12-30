@@ -55,7 +55,9 @@ public class HistoryScreen extends Screen {
 		List<History.Entry> all = DonutProfitClient.history.entries();
 		List<History.Entry> result = new ArrayList<>();
 		for (int i = all.size() - 1; i >= 0; i--) {
-			if (filter == 0 || all.get(i).amount().signum() == filter) result.add(all.get(i));
+			History.Entry entry = all.get(i);
+			if (History.playerName(entry.text()) == null) continue; // only /pay
+			if (filter == 0 || entry.amount().signum() == filter) result.add(entry);
 		}
 		return result;
 	}
@@ -96,7 +98,7 @@ public class HistoryScreen extends Screen {
 		List<History.Entry> list = shown();
 		scroll = Math.max(0, Math.min(scroll, list.size() - visibleRows()));
 		if (list.isEmpty()) {
-			graphics.drawCenteredString(font, "No transactions yet.", x + w / 2, y + 66, 0xFFAAAAAA);
+			graphics.drawCenteredString(font, "No payments yet.", x + w / 2, y + 66, 0xFFAAAAAA);
 		}
 		for (int i = scroll; i < Math.min(list.size(), scroll + visibleRows()); i++) {
 			History.Entry entry = list.get(i);
@@ -105,12 +107,13 @@ public class HistoryScreen extends Screen {
 			int color = entry.amount().signum() < 0 ? 0xFFFF5555 : 0xFF55FF55;
 			graphics.drawString(font, TIME.format(Instant.ofEpochMilli(entry.time())), x + 14, rowY + 4, 0xFFAAAAAA, false);
 			graphics.drawString(font, IncomeParser.format(entry.amount()), x + 82, rowY + 4, color, false);
-			graphics.drawString(font, font.plainSubstrByWidth(entry.text(), w - 147), x + 133, rowY + 4, 0xFFFFFFFF, false);
+			graphics.drawString(font, History.playerName(entry.text()), x + 150, rowY + 4, 0xFFFFFFFF, false);
 		}
 
 		BigDecimal income = BigDecimal.ZERO;
 		BigDecimal spent = BigDecimal.ZERO;
 		for (History.Entry entry : DonutProfitClient.history.entries()) {
+			if (History.playerName(entry.text()) == null) continue;
 			if (entry.amount().signum() > 0) income = income.add(entry.amount());
 			else spent = spent.add(entry.amount());
 		}
