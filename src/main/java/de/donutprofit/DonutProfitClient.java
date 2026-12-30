@@ -36,7 +36,7 @@ public class DonutProfitClient implements ClientModInitializer {
 	private static String lastLine = "";
 	private static long lastTime;
 	private static Screen pendingScreen;
-	private static boolean debug;
+	static boolean debug;
 	private static int streak; // not saved, starts at 0 with every game start
 
 	public static BigDecimal profit() {
@@ -93,23 +93,7 @@ public class DonutProfitClient implements ClientModInitializer {
 						.then(literal("reset").executes(context -> {
 							profit = BigDecimal.ZERO;
 							return reply(context.getSource(), "Profit reset.");
-						}))
-						.then(literal("hide").executes(context -> setVisible(context.getSource(), false)))
-						.then(literal("show").executes(context -> setVisible(context.getSource(), true)))
-						.then(literal("move").executes(context -> {
-							pendingScreen = new MoveScreen();
-							return 1;
-						}))
-						.then(literal("debug").executes(context -> {
-							debug = !debug;
-							return reply(context.getSource(), "Debug " + (debug ? "on" : "off") + ".");
 						}))));
-	}
-
-	private static int setVisible(FabricClientCommandSource source, boolean visible) {
-		config.visible = visible;
-		config.save();
-		return reply(source, visible ? "HUD shown." : "HUD hidden.");
 	}
 
 	private static int reply(FabricClientCommandSource source, String text) {
