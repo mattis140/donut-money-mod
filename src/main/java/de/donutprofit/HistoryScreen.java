@@ -36,9 +36,11 @@ public class HistoryScreen extends Screen {
 
 	// kept while the game runs, so the inputs survive closing the window
 	private static String itemInput = "";
+	private static String itemId = "";
+	private static String amountInput = "1";
 	private static String bidInput = "1k";
 	private static String minutesInput = "5";
-	private EditBox itemBox;
+	private EditBox amountBox;
 	private EditBox bidBox;
 	private EditBox minutesBox;
 	private String error = "";
@@ -48,9 +50,9 @@ public class HistoryScreen extends Screen {
 
 	@Override
 	protected void init() {
-		itemBox = input(0, itemInput, "Item", value -> itemInput = value);
-		bidBox = input(1, bidInput, "Start bid", value -> bidInput = value);
-		minutesBox = input(2, minutesInput, "Minutes", value -> minutesInput = value);
+		amountBox = input(1, amountInput, "Amount", value -> amountInput = value);
+		bidBox = input(2, bidInput, "Start bid", value -> bidInput = value);
+		minutesBox = input(3, minutesInput, "Minutes", value -> minutesInput = value);
 		updateInputs();
 	}
 
@@ -64,25 +66,28 @@ public class HistoryScreen extends Screen {
 
 	private void updateInputs() {
 		boolean show = filter == AUCTION && auctionView == 0 && DonutProfitClient.auction == null;
-		itemBox.visible = show;
+		amountBox.visible = show;
 		bidBox.visible = show;
 		minutesBox.visible = show;
 		if (!show) setFocused(null);
 	}
 
 	private void startAuction() {
-		String item = itemInput.trim();
+		String item = itemInput;
+		String amount = amountInput.trim();
 		String bid = bidInput.trim();
 		String minutes = minutesInput.trim();
 		if (item.isEmpty()) {
-			error = "Enter an item name.";
+			error = "Choose an item.";
+		} else if (!amount.matches("[1-9]\\d{0,4}")) {
+			error = "Amount: 1 to 99999.";
 		} else if (!bid.matches("\\d{1,12}(\\.\\d{1,3})?[kKmMbB]?")) {
 			error = "Start bid like 500, 10k or 1.5m (use a dot).";
 		} else if (!minutes.matches("[1-9]\\d{0,2}")) {
 			error = "Minutes: 1 to 999.";
 		} else {
 			error = "";
-			DonutProfitClient.auction = new Auction(item, IncomeParser.toNumber(bid), Integer.parseInt(minutes),
+			DonutProfitClient.auction = new Auction(item, itemId, Integer.parseInt(amount), IncomeParser.toNumber(bid), Integer.parseInt(minutes),
 					System.currentTimeMillis());
 			updateInputs();
 		}
@@ -95,26 +100,31 @@ public class HistoryScreen extends Screen {
 		}
 		Auction auction = DonutProfitClient.auction;
 		if (auction == null) {
-			drawButton(graphics, x + 180, y + 128, 80, "History");
-			String[] labels = {"Item", "Start bid", "Minutes"};
+			String[] labels = {"Item", "Amount", "Start bid", "Minutes"};
 			for (int i = 0; i < labels.length; i++) {
 				graphics.drawString(font, labels[i], x + 10, y + 59 + i * 24, 0xFFFFFFFF, false);
 			}
-			drawButton(graphics, x + 90, y + 128, 80, "Start");
-			graphics.drawString(font, error, x + 10, y + 154, 0xFFFF5555, false);
-			graphics.drawString(font, "Players bid by paying you with /pay.", x + 10, y + 168, 0xFFAAAAAA, false);
-			graphics.drawString(font, "No refunds - tell bidders before they pay.", x + 10, y + 180, 0xFFFFAA00, false);
+			drawButton(graphics, x + 90, y + 54, 160, itemId.isEmpty() ? "Choose item..." : "");
+			if (!itemId.isEmpty()) {
+				graphics.renderItem(ItemIcons.stack(itemId), x + 93, y + 55);
+				graphics.drawString(font, font.plainSubstrByWidth(itemInput, 134), x + 113, y + 59, 0xFFFFFFFF, false);
+			}
+			drawButton(graphics, x + 90, y + 150, 80, "Start");
+			drawButton(graphics, x + 180, y + 150, 80, "History");
+			graphics.drawString(font, error, x + 10, y + 174, 0xFFFF5555, false);
+			graphics.drawString(font, "No refunds - tell bidders before they pay.", x + 10, y + 194, 0xFFFFAA00, false);
 			return;
 		}
 
 		long now = System.currentTimeMillis();
 		boolean running = auction.running(now);
-		graphics.drawString(font, font.plainSubstrByWidth("Item: " + auction.item, 240), x + 10, y + 52, 0xFF55AAFF, false);
+		graphics.renderItem(ItemIcons.stack(auction.itemId), x + 10, y + 47);
+		graphics.drawString(font, font.plainSubstrByWidth(auction.label(), 220), x + 30, y + 52, 0xFF55AAFF, false);
 		graphics.drawString(font, running ? "Time left: " + auction.timeLeft(now) : "Auction ended",
 				x + 10, y + 65, 0xFFFFFFFF, false);
 		Auction.Bid leader = auction.leader();
 		String top = leader == null ? "No bid of at least " + Auction.money(auction.startBid) + " yet"
-				: (running ? "Highest: " : "Winner: ") + leader.player() + " with " + Auction.money(leader.total());
+				: (running ? "Highest bidder: " : "Winner: ") + leader.player() + " (" + Auction.money(leader.total()) + ")";
 		graphics.drawString(font, top, x + 10, y + 78, 0xFF55FF55, false);
 		drawButton(graphics, x + panelWidth() - 90, y + 52, 80, running ? "Stop" : "New");
 		drawButton(graphics, x + panelWidth() - 90, y + 74, 80, "History");
@@ -150,7 +160,8 @@ public class HistoryScreen extends Screen {
 			return;
 		}
 
-		graphics.drawString(font, font.plainSubstrByWidth("Item: " + selected.item(), 240), x + 10, y + 52, 0xFF55AAFF, false);
+		graphics.renderItem(ItemIcons.stack(selected.itemId()), x + 10, y + 47);
+		graphics.drawString(font, font.plainSubstrByWidth(selected.item(), 220), x + 30, y + 52, 0xFF55AAFF, false);
 		graphics.drawString(font, selected.winner().isEmpty() ? "No winner"
 				: "Winner: " + selected.winner() + " with " + Auction.money(selected.winnerBid()), x + 10, y + 65, 0xFF55FF55, false);
 		graphics.drawString(font, "Collected: " + Auction.money(selected.collected()), x + 10, y + 78, 0xFFFFFFFF, false);
@@ -195,11 +206,18 @@ public class HistoryScreen extends Screen {
 		if (auctionView != 0) return clickPast(event);
 		Auction auction = DonutProfitClient.auction;
 		if (auction == null) {
-			if (inside(event, x + 180, y + 128, 80, 18)) {
+			if (inside(event, x + 90, y + 54, 160, 18)) {
+				minecraft.setScreen(new ItemPickerScreen(this, (id, name) -> {
+					itemId = id;
+					itemInput = name;
+				}));
+				return true;
+			}
+			if (inside(event, x + 180, y + 150, 80, 18)) {
 				showAuctionView(1);
 				return true;
 			}
-			if (!inside(event, x + 90, y + 128, 80, 18)) return false;
+			if (!inside(event, x + 90, y + 150, 80, 18)) return false;
 			startAuction();
 			return true;
 		}
@@ -277,6 +295,14 @@ public class HistoryScreen extends Screen {
 		int y = top();
 		int w = panelWidth();
 		int h = panelHeight();
+
+		// small credit in the bottom right corner, on every tab
+		String credit = "made by mattis140";
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x + w - 3, y + h - 7);
+		graphics.pose().scale(0.75F, 0.75F);
+		graphics.drawString(font, credit, -font.width(credit), 0, 0xFF888888, false);
+		graphics.pose().popMatrix();
 
 		graphics.drawString(font, title, x + 10, y + 7, ACCENT, true);
 		graphics.fill(x + w - 18, y + 3, x + w - 4, y + 17, 0xFFA83C3C);

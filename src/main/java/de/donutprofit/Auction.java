@@ -12,6 +12,8 @@ public final class Auction {
 	}
 
 	public final String item;
+	public final String itemId;
+	public final int amount;
 	public final BigDecimal startBid;
 	private final long start;
 	private long end;
@@ -22,11 +24,18 @@ public final class Auction {
 	/** first player to reach the highest total wins a tie */
 	private Bid leader;
 
-	public Auction(String item, BigDecimal startBid, int minutes, long now) {
+	public Auction(String item, String itemId, int amount, BigDecimal startBid, int minutes, long now) {
 		this.item = item;
+		this.itemId = itemId;
+		this.amount = amount;
 		this.startBid = startBid;
 		this.start = now;
 		this.end = now + minutes * 60_000L;
+	}
+
+	/** "64x Diamond" */
+	public String label() {
+		return amount > 1 ? amount + "x " + item : item;
 	}
 
 	public boolean running(long now) {
@@ -58,7 +67,7 @@ public final class Auction {
 		bids.sort((a, b) -> b.total().compareTo(a.total()));
 		List<Bid> paid = new ArrayList<>();
 		sent.forEach((player, total) -> paid.add(new Bid(player, total)));
-		return new AuctionLog.Result(start, item, leader == null ? "" : leader.player(), bids, paid);
+		return new AuctionLog.Result(start, label(), leader == null ? "" : leader.player(), bids, paid, itemId);
 	}
 
 	/** Highest bidder, or null if nobody reached the start bid. */

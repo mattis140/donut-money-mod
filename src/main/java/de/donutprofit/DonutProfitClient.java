@@ -76,6 +76,10 @@ public class DonutProfitClient implements ClientModInitializer {
 					}
 				});
 
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+				Identifier.fromNamespaceAndPath("donutprofit", "auction_end"),
+				(graphics, tickCounter) -> EndMessage.draw(graphics));
+
 		// default key H, can be changed under Options > Controls
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("donutprofit", "main"));
 		historyKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -110,7 +114,10 @@ public class DonutProfitClient implements ClientModInitializer {
 	static void saveAuction() {
 		if (auction == null) return;
 		AuctionLog.Result result = auction.finish();
-		if (result != null) auctionLog.add(result);
+		if (result != null) {
+			auctionLog.add(result);
+			EndMessage.show(result);
+		}
 	}
 
 	private static int reply(FabricClientCommandSource source, String text) {

@@ -19,10 +19,10 @@ public final class ProfitHud {
 		long now = System.currentTimeMillis();
 		Auction.Bid leader = auction.leader();
 		return new String[]{
-				"AUCTION: " + auction.item,
+				"AUCTION: " + auction.label(),
 				auction.running(now) ? "Time left: " + auction.timeLeft(now) : "Ended",
 				leader == null ? "Start bid: " + Auction.money(auction.startBid)
-						: leader.player() + ": " + Auction.money(leader.total())
+						: "Highest bidder: " + leader.player() + " (" + Auction.money(leader.total()) + ")"
 		};
 	}
 
@@ -46,7 +46,10 @@ public final class ProfitHud {
 			width = Math.max(width, client.font.width("WIN STREAK: " + DonutProfitClient.streak()));
 		}
 		if (auctionShown()) {
-			for (String line : auctionLines()) width = Math.max(width, client.font.width(line));
+			String[] lines = auctionLines();
+			// the first two lines stand next to the item icon
+			width = Math.max(width, Math.max(client.font.width(lines[0]), client.font.width(lines[1])) + 20);
+			width = Math.max(width, client.font.width(lines[2]));
 		}
 		return width + 12;
 	}
@@ -82,9 +85,10 @@ public final class ProfitHud {
 			graphics.fill(x, top, x + width, top + AUCTION_HEIGHT, 0x90000000);
 			graphics.fill(x, top, x + 2, top + AUCTION_HEIGHT, 0xFF55AAFF);
 			String[] lines = auctionLines();
-			for (int i = 0; i < lines.length; i++) {
-				graphics.drawString(client.font, lines[i], x + 7, top + 4 + i * 11, i == 0 ? 0xFF55AAFF : 0xFFFFFFFF, true);
-			}
+			graphics.renderItem(ItemIcons.stack(DonutProfitClient.auction.itemId), x + 6, top + 5);
+			graphics.drawString(client.font, lines[0], x + 27, top + 4, 0xFF55AAFF, true);
+			graphics.drawString(client.font, lines[1], x + 27, top + 15, 0xFFFFFFFF, true);
+			graphics.drawString(client.font, lines[2], x + 7, top + 26, 0xFFFFFFFF, true);
 		}
 	}
 }

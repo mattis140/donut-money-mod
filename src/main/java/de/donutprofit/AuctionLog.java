@@ -12,7 +12,8 @@ import java.util.List;
 /** All finished auctions, one per line. */
 public final class AuctionLog {
 	/** winner is empty if nobody reached the start bid */
-	public record Result(long time, String item, String winner, List<Auction.Bid> bids, List<Auction.Bid> sent) {
+	public record Result(long time, String item, String winner, List<Auction.Bid> bids, List<Auction.Bid> sent,
+			String itemId) {
 		public BigDecimal winnerBid() {
 			return bids.stream().filter(b -> b.player().equals(winner)).map(Auction.Bid::total)
 					.findFirst().orElse(BigDecimal.ZERO);
@@ -35,7 +36,8 @@ public final class AuctionLog {
 				String[] parts = line.split("\t", -1);
 				if (parts.length < 5) continue;
 				try {
-					results.add(new Result(Long.parseLong(parts[0]), parts[1], parts[2], read(parts[3]), read(parts[4])));
+					results.add(new Result(Long.parseLong(parts[0]), parts[1], parts[2], read(parts[3]), read(parts[4]),
+							parts.length > 5 ? parts[5] : ""));
 				} catch (RuntimeException ignored) {
 					// skip a damaged line, keep the rest
 				}
@@ -48,7 +50,7 @@ public final class AuctionLog {
 	public void add(Result result) {
 		results.add(result);
 		String line = result.time() + "\t" + result.item().replace('\t', ' ').replace('\n', ' ') + "\t"
-				+ result.winner() + "\t" + write(result.bids()) + "\t" + write(result.sent()) + "\n";
+				+ result.winner() + "\t" + write(result.bids()) + "\t" + write(result.sent()) + "\t" + result.itemId() + "\n";
 		try {
 			Files.writeString(file, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 		} catch (IOException e) {
