@@ -11,7 +11,10 @@ public final class ProfitHud {
 	private static final int AUCTION_HEIGHT = 38;
 
 	private static boolean auctionShown() {
-		return DonutProfitClient.config.showAuction && DonutProfitClient.auction != null;
+		Auction auction = DonutProfitClient.auction;
+		if (!DonutProfitClient.config.showAuction || auction == null) return false;
+		// after the end it stays only as long as the message in the middle
+		return auction.running(System.currentTimeMillis()) || EndMessage.active();
 	}
 
 	private static String[] auctionLines() {

@@ -15,6 +15,11 @@ public final class EndMessage {
 		until = 0; // the time starts when it is visible for the first time
 	}
 
+	/** True from the end of an auction until the message has disappeared. */
+	public static boolean active() {
+		return result != null;
+	}
+
 	public static void draw(GuiGraphics graphics) {
 		Minecraft client = Minecraft.getInstance();
 		if (result == null || client.screen != null || client.options.hideGui) return;
