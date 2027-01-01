@@ -2,7 +2,7 @@ package de.donutprofit;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -104,18 +104,18 @@ public class HistoryScreen extends Screen {
 		}
 	}
 
-	private void renderTimer(GuiGraphics graphics, int x, int y) {
+	private void renderTimer(GuiGraphicsExtractor graphics, int x, int y) {
 		CountdownTimer timer = DonutProfitClient.timer;
 		// the timer ran out while this window was open
 		if (timer == null && !timerNameBox.visible) updateInputs();
 		if (timer == null) {
-			graphics.drawString(font, "Name", x + 10, y + 59, 0xFFFFFFFF, false);
-			graphics.drawString(font, "Minutes", x + 10, y + 83, 0xFFFFFFFF, false);
+			graphics.text(font, "Name", x + 10, y + 59, 0xFFFFFFFF, false);
+			graphics.text(font, "Minutes", x + 10, y + 83, 0xFFFFFFFF, false);
 			drawButton(graphics, x + 90, y + 106, 80, "Start");
-			graphics.drawString(font, timerError, x + 10, y + 132, 0xFFFF5555, false);
+			graphics.text(font, timerError, x + 10, y + 132, 0xFFFF5555, false);
 			return;
 		}
-		graphics.drawString(font, timer.line(System.currentTimeMillis()), x + 10, y + 59, Theme.current().accent(), false);
+		graphics.text(font, timer.line(System.currentTimeMillis()), x + 10, y + 59, Theme.current().accent(), false);
 		drawButton(graphics, x + 10, y + 78, 80, "Stop");
 	}
 
@@ -139,7 +139,7 @@ public class HistoryScreen extends Screen {
 		return true;
 	}
 
-	private void renderAuction(GuiGraphics graphics, int x, int y) {
+	private void renderAuction(GuiGraphicsExtractor graphics, int x, int y) {
 		if (auctionView != 0) {
 			renderPast(graphics, x, y);
 			return;
@@ -148,75 +148,75 @@ public class HistoryScreen extends Screen {
 		if (auction == null) {
 			String[] labels = {"Item", "Amount", "Start bid", "Minutes"};
 			for (int i = 0; i < labels.length; i++) {
-				graphics.drawString(font, labels[i], x + 10, y + 59 + i * 24, 0xFFFFFFFF, false);
+				graphics.text(font, labels[i], x + 10, y + 59 + i * 24, 0xFFFFFFFF, false);
 			}
 			drawButton(graphics, x + 90, y + 54, 160, itemId.isEmpty() ? "Choose item..." : "");
 			if (!itemId.isEmpty()) {
-				graphics.renderItem(ItemIcons.stack(itemId), x + 93, y + 55);
-				graphics.drawString(font, font.plainSubstrByWidth(itemInput, 134), x + 113, y + 59, 0xFFFFFFFF, false);
+				graphics.item(ItemIcons.stack(itemId), x + 93, y + 55);
+				graphics.text(font, font.plainSubstrByWidth(itemInput, 134), x + 113, y + 59, 0xFFFFFFFF, false);
 			}
 			drawButton(graphics, x + 90, y + 150, 80, "Start");
 			drawButton(graphics, x + 180, y + 150, 80, "History");
-			graphics.drawString(font, error, x + 10, y + 174, 0xFFFF5555, false);
-			graphics.drawString(font, "No refunds - tell bidders before they pay.", x + 10, y + 194, 0xFFFFAA00, false);
+			graphics.text(font, error, x + 10, y + 174, 0xFFFF5555, false);
+			graphics.text(font, "No refunds - tell bidders before they pay.", x + 10, y + 194, 0xFFFFAA00, false);
 			return;
 		}
 
 		long now = System.currentTimeMillis();
 		boolean running = auction.running(now);
-		graphics.renderItem(ItemIcons.stack(auction.itemId), x + 10, y + 47);
-		graphics.drawString(font, font.plainSubstrByWidth(auction.label(), 220), x + 30, y + 52, Theme.current().accent(), false);
-		graphics.drawString(font, running ? "Time left: " + auction.timeLeft(now) : "Auction ended",
+		graphics.item(ItemIcons.stack(auction.itemId), x + 10, y + 47);
+		graphics.text(font, font.plainSubstrByWidth(auction.label(), 220), x + 30, y + 52, Theme.current().accent(), false);
+		graphics.text(font, running ? "Time left: " + auction.timeLeft(now) : "Auction ended",
 				x + 10, y + 65, 0xFFFFFFFF, false);
 		Auction.Bid leader = auction.leader();
 		String top = leader == null ? "No bid of at least " + Auction.money(auction.startBid) + " yet"
 				: (running ? "Highest bidder: " : "Winner: ") + leader.player() + " (" + Auction.money(leader.total()) + ")";
-		graphics.drawString(font, top, x + 10, y + 78, 0xFF55FF55, false);
+		graphics.text(font, top, x + 10, y + 78, 0xFF55FF55, false);
 		drawButton(graphics, x + panelWidth() - 90, y + 52, 80, running ? "Stop" : "New");
 		drawButton(graphics, x + panelWidth() - 90, y + 74, 80, "History");
 
 		List<Auction.Bid> others = auction.others();
-		graphics.drawString(font, "Other bidders:", x + 10, y + 96, 0xFFAAAAAA, false);
+		graphics.text(font, "Other bidders:", x + 10, y + 96, 0xFFAAAAAA, false);
 		int rows = Math.max(1, (panelHeight() - 110 - 8) / 12);
 		scroll = Math.max(0, Math.min(scroll, others.size() - rows));
 		for (int i = scroll; i < Math.min(others.size(), scroll + rows); i++) {
 			Auction.Bid bid = others.get(i);
-			graphics.drawString(font, bid.player(), x + 10, y + 110 + (i - scroll) * 12, 0xFFFFFFFF, false);
-			graphics.drawString(font, Auction.money(bid.total()), x + 140, y + 110 + (i - scroll) * 12, 0xFFFFAA00, false);
+			graphics.text(font, bid.player(), x + 10, y + 110 + (i - scroll) * 12, 0xFFFFFFFF, false);
+			graphics.text(font, Auction.money(bid.total()), x + 140, y + 110 + (i - scroll) * 12, 0xFFFFAA00, false);
 		}
 	}
 
-	private void renderPast(GuiGraphics graphics, int x, int y) {
+	private void renderPast(GuiGraphicsExtractor graphics, int x, int y) {
 		drawButton(graphics, x + panelWidth() - 90, y + 50, 80, "Back");
 		int rows = Math.max(1, (panelHeight() - 100 - 6) / 12);
 		if (auctionView == 1) {
 			List<AuctionLog.Result> results = DonutProfitClient.auctionLog.results();
-			graphics.drawString(font, "Past auctions - click one", x + 10, y + 55, 0xFFFFFFFF, false);
-			if (results.isEmpty()) graphics.drawString(font, "No auctions yet.", x + 10, y + 80, 0xFFAAAAAA, false);
+			graphics.text(font, "Past auctions - click one", x + 10, y + 55, 0xFFFFFFFF, false);
+			if (results.isEmpty()) graphics.text(font, "No auctions yet.", x + 10, y + 80, 0xFFAAAAAA, false);
 			scroll = Math.max(0, Math.min(scroll, results.size() - rows - 2));
 			for (int i = scroll; i < Math.min(results.size(), scroll + rows + 2); i++) {
 				AuctionLog.Result result = results.get(results.size() - 1 - i); // newest first
 				int rowY = y + 76 + (i - scroll) * 12;
-				graphics.drawString(font, TIME.format(Instant.ofEpochMilli(result.time())), x + 10, rowY, 0xFFAAAAAA, false);
-				graphics.drawString(font, font.plainSubstrByWidth(result.item(), 80), x + 80, rowY, Theme.current().accent(), false);
+				graphics.text(font, TIME.format(Instant.ofEpochMilli(result.time())), x + 10, rowY, 0xFFAAAAAA, false);
+				graphics.text(font, font.plainSubstrByWidth(result.item(), 80), x + 80, rowY, Theme.current().accent(), false);
 				String winner = result.winner().isEmpty() ? "no winner"
 						: result.winner() + " " + Auction.money(result.winnerBid());
-				graphics.drawString(font, font.plainSubstrByWidth(winner, panelWidth() - 175), x + 165, rowY, 0xFF55FF55, false);
+				graphics.text(font, font.plainSubstrByWidth(winner, panelWidth() - 175), x + 165, rowY, 0xFF55FF55, false);
 			}
 			return;
 		}
 
-		graphics.renderItem(ItemIcons.stack(selected.itemId()), x + 10, y + 47);
-		graphics.drawString(font, font.plainSubstrByWidth(selected.item(), 220), x + 30, y + 52, Theme.current().accent(), false);
-		graphics.drawString(font, selected.winner().isEmpty() ? "No winner"
+		graphics.item(ItemIcons.stack(selected.itemId()), x + 10, y + 47);
+		graphics.text(font, font.plainSubstrByWidth(selected.item(), 220), x + 30, y + 52, Theme.current().accent(), false);
+		graphics.text(font, selected.winner().isEmpty() ? "No winner"
 				: "Winner: " + selected.winner() + " with " + Auction.money(selected.winnerBid()), x + 10, y + 65, 0xFF55FF55, false);
-		graphics.drawString(font, "Collected: " + Auction.money(selected.collected()), x + 10, y + 78, 0xFFFFFFFF, false);
+		graphics.text(font, "Collected: " + Auction.money(selected.collected()), x + 10, y + 78, 0xFFFFFFFF, false);
 		List<String> lines = new ArrayList<>();
 		for (Auction.Bid bid : selected.bids()) lines.add(bid.player() + " paid " + Auction.money(bid.total()));
 		for (Auction.Bid bid : selected.sent()) lines.add("You paid " + bid.player() + " " + Auction.money(bid.total()));
 		scroll = Math.max(0, Math.min(scroll, lines.size() - rows));
 		for (int i = scroll; i < Math.min(lines.size(), scroll + rows); i++) {
-			graphics.drawString(font, lines.get(i), x + 10, y + 96 + (i - scroll) * 12, 0xFFFFFFFF, false);
+			graphics.text(font, lines.get(i), x + 10, y + 96 + (i - scroll) * 12, 0xFFFFFFFF, false);
 		}
 	}
 
@@ -253,7 +253,7 @@ public class HistoryScreen extends Screen {
 		Auction auction = DonutProfitClient.auction;
 		if (auction == null) {
 			if (inside(event, x + 90, y + 54, 160, 18)) {
-				minecraft.setScreen(new ItemPickerScreen(this, (id, name) -> {
+				minecraft.gui.setScreen(new ItemPickerScreen(this, (id, name) -> {
 					itemId = id;
 					itemInput = name;
 				}));
@@ -322,8 +322,8 @@ public class HistoryScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-		super.renderBackground(graphics, mouseX, mouseY, delta);
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+		super.extractBackground(graphics, mouseX, mouseY, delta);
 		int x = left();
 		int y = top();
 		int w = panelWidth();
@@ -335,8 +335,8 @@ public class HistoryScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-		super.render(graphics, mouseX, mouseY, delta);
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		int x = left();
 		int y = top();
 		int w = panelWidth();
@@ -347,18 +347,18 @@ public class HistoryScreen extends Screen {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x + w - 3, y + h - 7);
 		graphics.pose().scale(0.75F, 0.75F);
-		graphics.drawString(font, credit, -font.width(credit), 0, 0xFF888888, false);
+		graphics.text(font, credit, -font.width(credit), 0, 0xFF888888, false);
 		graphics.pose().popMatrix();
 
-		graphics.drawString(font, title, x + 10, y + 7, Theme.current().accent(), true);
+		graphics.text(font, title, x + 10, y + 7, Theme.current().accent(), true);
 		graphics.fill(x + w - 18, y + 3, x + w - 4, y + 17, 0xFFA83C3C);
-		graphics.drawCenteredString(font, "x", x + w - 11, y + 5, 0xFFFFFFFF);
+		graphics.centeredText(font, "x", x + w - 11, y + 5, 0xFFFFFFFF);
 
 		for (int i = 0; i < TABS.length; i++) {
 			int tabX = x + 10 + i * 56;
 			boolean selected = filter == FILTERS[i];
 			graphics.fill(tabX, y + 27, tabX + 54, y + 43, selected ? Theme.current().accent() : Theme.current().button());
-			graphics.drawString(font, TABS[i], tabX + 27 - font.width(TABS[i]) / 2, y + 31,
+			graphics.text(font, TABS[i], tabX + 27 - font.width(TABS[i]) / 2, y + 31,
 					selected ? 0xFF10231D : 0xFFFFFFFF, false);
 		}
 
@@ -380,16 +380,16 @@ public class HistoryScreen extends Screen {
 		List<History.Entry> list = shown();
 		scroll = Math.max(0, Math.min(scroll, list.size() - visibleRows()));
 		if (list.isEmpty()) {
-			graphics.drawCenteredString(font, "No payments yet.", x + w / 2, y + 66, 0xFFAAAAAA);
+			graphics.centeredText(font, "No payments yet.", x + w / 2, y + 66, 0xFFAAAAAA);
 		}
 		for (int i = scroll; i < Math.min(list.size(), scroll + visibleRows()); i++) {
 			History.Entry entry = list.get(i);
 			int rowY = y + 51 + (i - scroll) * ROW;
 			if ((i - scroll) % 2 == 0) graphics.fill(x + 10, rowY, x + w - 10, rowY + ROW, Theme.current().row());
 			int color = entry.amount().signum() < 0 ? 0xFFFF5555 : 0xFF55FF55;
-			graphics.drawString(font, TIME.format(Instant.ofEpochMilli(entry.time())), x + 14, rowY + 4, 0xFFAAAAAA, false);
-			graphics.drawString(font, IncomeParser.format(entry.amount()), x + 82, rowY + 4, color, false);
-			graphics.drawString(font, History.playerName(entry.text()), x + 150, rowY + 4, 0xFFFFFFFF, false);
+			graphics.text(font, TIME.format(Instant.ofEpochMilli(entry.time())), x + 14, rowY + 4, 0xFFAAAAAA, false);
+			graphics.text(font, IncomeParser.format(entry.amount()), x + 82, rowY + 4, color, false);
+			graphics.text(font, History.playerName(entry.text()), x + 150, rowY + 4, 0xFFFFFFFF, false);
 		}
 
 		BigDecimal income = BigDecimal.ZERO;
@@ -400,8 +400,8 @@ public class HistoryScreen extends Screen {
 			else spent = spent.add(entry.amount());
 		}
 		String spentText = "Spent " + IncomeParser.format(spent);
-		graphics.drawString(font, "Income " + IncomeParser.format(income), x + 10, y + h - 16, 0xFF55FF55, true);
-		graphics.drawString(font, spentText, x + w - 10 - font.width(spentText), y + h - 16, 0xFFFF5555, true);
+		graphics.text(font, "Income " + IncomeParser.format(income), x + 10, y + h - 16, 0xFF55FF55, true);
+		graphics.text(font, spentText, x + w - 10 - font.width(spentText), y + h - 16, 0xFFFF5555, true);
 	}
 
 	private static final String[] KEY_LABELS = {"Open menu", "Streak +1", "Streak reset"};
@@ -411,7 +411,7 @@ public class HistoryScreen extends Screen {
 				DonutProfitClient.streakResetKey};
 	}
 
-	private void renderSettings(GuiGraphics graphics, int x, int y) {
+	private void renderSettings(GuiGraphicsExtractor graphics, int x, int y) {
 		Config config = DonutProfitClient.config;
 		if (settingsPage == 1) {
 			String[] style = styleLabels();
@@ -437,13 +437,13 @@ public class HistoryScreen extends Screen {
 		KeyMapping[] keys = keys();
 		for (int i = 0; i < keys.length; i++) {
 			int rowY = y + 52 + i * 22;
-			graphics.drawString(font, KEY_LABELS[i], x + 170, rowY + 5, 0xFFFFFFFF, false);
+			graphics.text(font, KEY_LABELS[i], x + 170, rowY + 5, 0xFFFFFFFF, false);
 			String key = keys[i] == waiting ? "> ? <" : keys[i].getTranslatedKeyMessage().getString();
 			drawButton(graphics, x + 265, rowY, 80, font.plainSubstrByWidth(key, 74));
 		}
-		graphics.drawString(font, waiting == null ? "Click a key to change it" : "Press a key (ESC cancels)",
+		graphics.text(font, waiting == null ? "Click a key to change it" : "Press a key (ESC cancels)",
 				x + 170, y + 125, 0xFFAAAAAA, false);
-		graphics.drawString(font, "Debug writes money messages to latest.log", x + 10, y + 192, 0xFFAAAAAA, false);
+		graphics.text(font, "Debug writes money messages to latest.log", x + 10, y + 192, 0xFFAAAAAA, false);
 	}
 
 	private static String[] styleLabels() {
@@ -487,9 +487,9 @@ public class HistoryScreen extends Screen {
 		return value ? "On" : "Off";
 	}
 
-	private void drawButton(GuiGraphics graphics, int x, int y, int w, String label) {
+	private void drawButton(GuiGraphicsExtractor graphics, int x, int y, int w, String label) {
 		graphics.fill(x, y, x + w, y + 18, Theme.current().button());
-		graphics.drawString(font, label, x + w / 2 - font.width(label) / 2, y + 5, 0xFFFFFFFF, false);
+		graphics.text(font, label, x + w / 2 - font.width(label) / 2, y + 5, 0xFFFFFFFF, false);
 	}
 
 	private boolean clickSettings(MouseButtonEvent event) {
@@ -516,7 +516,7 @@ public class HistoryScreen extends Screen {
 				case 1 -> config.showProfit = !config.showProfit;
 				case 2 -> config.showStreak = !config.showStreak;
 				case 3 -> config.showAuction = !config.showAuction;
-				case 4 -> minecraft.setScreen(new MoveScreen());
+				case 4 -> minecraft.gui.setScreen(new MoveScreen());
 				default -> DonutProfitClient.debug = !DonutProfitClient.debug;
 			}
 			config.save();

@@ -1,6 +1,6 @@
 package de.donutprofit;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -77,9 +77,9 @@ public class ItemPickerScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-		super.render(graphics, mouseX, mouseY, delta);
-		graphics.drawCenteredString(font, title, width / 2, 8, 0xFFFFFFFF);
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		graphics.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
 		int maxScroll = Math.max(0, (matches.size() + columns() - 1) / columns() - rows());
 		scroll = Math.max(0, Math.min(scroll, maxScroll));
 		int left = (width - columns() * CELL) / 2;
@@ -89,12 +89,12 @@ public class ItemPickerScreen extends Screen {
 			int x = left + i % columns() * CELL;
 			int y = TOP + (i / columns() - scroll) * CELL;
 			graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, i == hovered ? Theme.current().accent() : Theme.current().button());
-			graphics.renderItem(new ItemStack(matches.get(i)), x + 2, y + 2);
+			graphics.item(new ItemStack(matches.get(i)), x + 2, y + 2);
 		}
 
 		String name = hovered >= 0 ? new ItemStack(matches.get(hovered)).getHoverName().getString()
 				: matches.isEmpty() ? "No item found" : "";
-		graphics.drawCenteredString(font, name, width / 2, height - 16, 0xFFFFFFFF);
+		graphics.centeredText(font, name, width / 2, height - 16, 0xFFFFFFFF);
 	}
 
 	@Override
@@ -115,7 +115,7 @@ public class ItemPickerScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

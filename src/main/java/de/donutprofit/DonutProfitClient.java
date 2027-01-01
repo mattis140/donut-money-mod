@@ -2,7 +2,7 @@ package de.donutprofit;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 import java.math.BigDecimal;
 import java.util.Locale;
 
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 public class DonutProfitClient implements ClientModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger("donutprofit");
@@ -73,7 +73,7 @@ public class DonutProfitClient implements ClientModInitializer {
 				Identifier.fromNamespaceAndPath("donutprofit", "profit"),
 				(graphics, tickCounter) -> {
 					Minecraft client = Minecraft.getInstance();
-					if (config.visible && !client.options.hideGui && !(client.screen instanceof MoveScreen)) {
+					if (config.visible && !client.gui.hud.isHidden() && !(client.gui.screen() instanceof MoveScreen)) {
 						ProfitHud.draw(graphics, config.x, config.y);
 					}
 				});
@@ -87,12 +87,12 @@ public class DonutProfitClient implements ClientModInitializer {
 
 		// default key H, can be changed under Options > Controls
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("donutprofit", "main"));
-		historyKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-				"key.donutprofit.history", InputConstants.Type.KEYSYM, InputConstants.KEY_H, category));
-		streakUpKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-				"key.donutprofit.streak_up", InputConstants.Type.KEYSYM, InputConstants.KEY_J, category));
-		streakResetKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-				"key.donutprofit.streak_reset", InputConstants.Type.KEYSYM, InputConstants.KEY_K, category));
+		historyKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.donutprofit.history", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, category));
+		streakUpKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.donutprofit.streak_up", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, category));
+		streakResetKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.donutprofit.streak_reset", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
 
 		// opened one tick later, otherwise closing the chat would close the screen again
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -105,10 +105,10 @@ public class DonutProfitClient implements ClientModInitializer {
 			while (streakUpKey.consumeClick()) streak++;
 			while (streakResetKey.consumeClick()) streak = 0;
 			while (historyKey.consumeClick()) {
-				if (client.screen == null) pendingScreen = new HistoryScreen();
+				if (client.gui.screen() == null) pendingScreen = new HistoryScreen();
 			}
 			if (pendingScreen != null) {
-				client.setScreen(pendingScreen);
+				client.gui.setScreen(pendingScreen);
 				pendingScreen = null;
 			}
 		});

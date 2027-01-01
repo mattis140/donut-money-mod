@@ -1,7 +1,7 @@
 package de.donutprofit;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
 /** The big "auction ended" box in the middle of the screen. */
@@ -20,9 +20,9 @@ public final class EndMessage {
 		return result != null;
 	}
 
-	public static void draw(GuiGraphics graphics) {
+	public static void draw(GuiGraphicsExtractor graphics) {
 		Minecraft client = Minecraft.getInstance();
-		if (result == null || client.screen != null || client.options.hideGui) return;
+		if (result == null || client.gui.screen() != null || client.gui.hud.isHidden()) return;
 		long now = System.currentTimeMillis();
 		if (until == 0) until = now + DURATION;
 		if (now > until) {
@@ -45,12 +45,12 @@ public final class EndMessage {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(center, top + 8);
 		graphics.pose().scale(2.0F, 2.0F);
-		graphics.drawCenteredString(client.font, "AUCTION ENDED", 0, 0, Theme.current().accent());
+		graphics.centeredText(client.font, "AUCTION ENDED", 0, 0, Theme.current().accent());
 		graphics.pose().popMatrix();
 
-		graphics.drawCenteredString(client.font, winner, center, top + 32, 0xFFFFFFFF);
+		graphics.centeredText(client.font, winner, center, top + 32, 0xFFFFFFFF);
 		int prizeLeft = center - (client.font.width(prize) + 20) / 2;
-		graphics.renderItem(icon, prizeLeft, top + 44);
-		graphics.drawString(client.font, prize, prizeLeft + 20, top + 48, 0xFF55FF55, true);
+		graphics.item(icon, prizeLeft, top + 44);
+		graphics.text(client.font, prize, prizeLeft + 20, top + 48, 0xFF55FF55, true);
 	}
 }

@@ -1,7 +1,7 @@
 package de.donutprofit;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** "Farm - time is up!" above the middle of the screen. */
 public final class TimerMessage {
@@ -14,9 +14,9 @@ public final class TimerMessage {
 		until = 0; // the time starts when it is visible for the first time
 	}
 
-	public static void draw(GuiGraphics graphics) {
+	public static void draw(GuiGraphicsExtractor graphics) {
 		Minecraft client = Minecraft.getInstance();
-		if (text == null || client.screen != null || client.options.hideGui) return;
+		if (text == null || client.gui.screen() != null || client.gui.hud.isHidden()) return;
 		long now = System.currentTimeMillis();
 		if (until == 0) until = now + DURATION;
 		if (now > until) {
@@ -28,6 +28,6 @@ public final class TimerMessage {
 		int width = client.font.width(text) + 24;
 		graphics.fill(center - width / 2, top, center + width / 2, top + 24, 0xC0000000);
 		graphics.fill(center - width / 2, top, center + width / 2, top + 2, Theme.current().accent());
-		graphics.drawCenteredString(client.font, text, center, top + 9, 0xFFFFFFFF);
+		graphics.centeredText(client.font, text, center, top + 9, 0xFFFFFFFF);
 	}
 }
