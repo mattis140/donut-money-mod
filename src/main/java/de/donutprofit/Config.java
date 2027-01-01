@@ -24,6 +24,12 @@ public final class Config {
 	public boolean showProfit = true;
 	public boolean showStreak = true;
 	public boolean showAuction = true;
+	public boolean showTimer = true;
+	public int theme;
+	public boolean soundPayment = true;
+	public boolean soundBid = true;
+	public boolean soundAuction = true;
+	public boolean soundTimer = true;
 	public List<String> patterns = new ArrayList<>(IncomeParser.defaultPatterns());
 	public List<String> spentPatterns = new ArrayList<>(IncomeParser.defaultSpentPatterns());
 

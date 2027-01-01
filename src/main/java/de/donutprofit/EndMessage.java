@@ -40,12 +40,12 @@ public final class EndMessage {
 		int width = Math.max(Math.max(client.font.width("AUCTION ENDED") * 2, client.font.width(winner)),
 				client.font.width(prize) + 20) + 24;
 		graphics.fill(center - width / 2, top, center + width / 2, top + 66, 0xC0000000);
-		graphics.fill(center - width / 2, top, center + width / 2, top + 2, 0xFF66FFCC);
+		graphics.fill(center - width / 2, top, center + width / 2, top + 2, Theme.current().accent());
 
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(center, top + 8);
 		graphics.pose().scale(2.0F, 2.0F);
-		graphics.drawCenteredString(client.font, "AUCTION ENDED", 0, 0, 0xFF66FFCC);
+		graphics.drawCenteredString(client.font, "AUCTION ENDED", 0, 0, Theme.current().accent());
 		graphics.pose().popMatrix();
 
 		graphics.drawCenteredString(client.font, winner, center, top + 32, 0xFFFFFFFF);

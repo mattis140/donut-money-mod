@@ -21,14 +21,13 @@ public class HistoryScreen extends Screen {
 			DateTimeFormatter.ofPattern("dd.MM. HH:mm").withZone(ZoneId.systemDefault());
 	private static final int ROW = 16;
 
-	private static final int ACCENT = 0xFF66FFCC;
-	private static final int BAR = 0xFF262A33;
 	private static final int SETTINGS = 2;
 	private static final int AUCTION = 3;
-	private static final String[] TABS = {"All", "Income", "Spent", "Settings", "Auction"};
-	private static final int[] FILTERS = {0, 1, -1, SETTINGS, AUCTION};
+	private static final int TIMER = 4;
+	private static final String[] TABS = {"All", "Income", "Spent", "Timer", "Auction", "Settings"};
+	private static final int[] FILTERS = {0, 1, -1, TIMER, AUCTION, SETTINGS};
 
-	/** 0 = all, 1 = income, -1 = spent, 2 = settings, 3 = auction */
+	/** 0 = all, 1 = income, -1 = spent, 2 = settings, 3 = auction, 4 = timer */
 	private int filter;
 	private int scroll;
 	/** key binding that waits for a new key, or null */
@@ -44,6 +43,13 @@ public class HistoryScreen extends Screen {
 	private EditBox bidBox;
 	private EditBox minutesBox;
 	private String error = "";
+	private static String timerName = "";
+	private static String timerMinutes = "5";
+	private EditBox timerNameBox;
+	private EditBox timerMinutesBox;
+	private String timerError = "";
+	/** 0 = general settings, 1 = themes and sounds */
+	private int settingsPage;
 	/** 0 = current auction, 1 = list of past auctions, 2 = one past auction */
 	private int auctionView;
 	private AuctionLog.Result selected;
@@ -53,6 +59,8 @@ public class HistoryScreen extends Screen {
 		amountBox = input(1, amountInput, "Amount", value -> amountInput = value);
 		bidBox = input(2, bidInput, "Start bid", value -> bidInput = value);
 		minutesBox = input(3, minutesInput, "Minutes", value -> minutesInput = value);
+		timerNameBox = input(0, timerName, "Name", value -> timerName = value);
+		timerMinutesBox = input(1, timerMinutes, "Minutes", value -> timerMinutes = value);
 		updateInputs();
 	}
 
@@ -69,7 +77,10 @@ public class HistoryScreen extends Screen {
 		amountBox.visible = show;
 		bidBox.visible = show;
 		minutesBox.visible = show;
-		if (!show) setFocused(null);
+		boolean showTimer = filter == TIMER && DonutProfitClient.timer == null;
+		timerNameBox.visible = showTimer;
+		timerMinutesBox.visible = showTimer;
+		if (!show && !showTimer) setFocused(null);
 	}
 
 	private void startAuction() {
@@ -91,6 +102,41 @@ public class HistoryScreen extends Screen {
 					System.currentTimeMillis());
 			updateInputs();
 		}
+	}
+
+	private void renderTimer(GuiGraphics graphics, int x, int y) {
+		CountdownTimer timer = DonutProfitClient.timer;
+		// the timer ran out while this window was open
+		if (timer == null && !timerNameBox.visible) updateInputs();
+		if (timer == null) {
+			graphics.drawString(font, "Name", x + 10, y + 59, 0xFFFFFFFF, false);
+			graphics.drawString(font, "Minutes", x + 10, y + 83, 0xFFFFFFFF, false);
+			drawButton(graphics, x + 90, y + 106, 80, "Start");
+			graphics.drawString(font, timerError, x + 10, y + 132, 0xFFFF5555, false);
+			return;
+		}
+		graphics.drawString(font, timer.line(System.currentTimeMillis()), x + 10, y + 59, Theme.current().accent(), false);
+		drawButton(graphics, x + 10, y + 78, 80, "Stop");
+	}
+
+	private boolean clickTimer(MouseButtonEvent event) {
+		int x = left();
+		int y = top();
+		if (DonutProfitClient.timer != null) {
+			if (!inside(event, x + 10, y + 78, 80, 18)) return false;
+			DonutProfitClient.timer = null;
+		} else {
+			if (!inside(event, x + 90, y + 106, 80, 18)) return false;
+			if (!timerMinutes.trim().matches("[1-9]\\d{0,2}")) {
+				timerError = "Minutes: 1 to 999.";
+				return true;
+			}
+			timerError = "";
+			DonutProfitClient.timer = CountdownTimer.start(timerName, Integer.parseInt(timerMinutes.trim()),
+					System.currentTimeMillis());
+		}
+		updateInputs();
+		return true;
 	}
 
 	private void renderAuction(GuiGraphics graphics, int x, int y) {
@@ -119,7 +165,7 @@ public class HistoryScreen extends Screen {
 		long now = System.currentTimeMillis();
 		boolean running = auction.running(now);
 		graphics.renderItem(ItemIcons.stack(auction.itemId), x + 10, y + 47);
-		graphics.drawString(font, font.plainSubstrByWidth(auction.label(), 220), x + 30, y + 52, 0xFF55AAFF, false);
+		graphics.drawString(font, font.plainSubstrByWidth(auction.label(), 220), x + 30, y + 52, Theme.current().accent(), false);
 		graphics.drawString(font, running ? "Time left: " + auction.timeLeft(now) : "Auction ended",
 				x + 10, y + 65, 0xFFFFFFFF, false);
 		Auction.Bid leader = auction.leader();
@@ -152,7 +198,7 @@ public class HistoryScreen extends Screen {
 				AuctionLog.Result result = results.get(results.size() - 1 - i); // newest first
 				int rowY = y + 76 + (i - scroll) * 12;
 				graphics.drawString(font, TIME.format(Instant.ofEpochMilli(result.time())), x + 10, rowY, 0xFFAAAAAA, false);
-				graphics.drawString(font, font.plainSubstrByWidth(result.item(), 80), x + 80, rowY, 0xFF55AAFF, false);
+				graphics.drawString(font, font.plainSubstrByWidth(result.item(), 80), x + 80, rowY, Theme.current().accent(), false);
 				String winner = result.winner().isEmpty() ? "no winner"
 						: result.winner() + " " + Auction.money(result.winnerBid());
 				graphics.drawString(font, font.plainSubstrByWidth(winner, panelWidth() - 175), x + 165, rowY, 0xFF55FF55, false);
@@ -161,7 +207,7 @@ public class HistoryScreen extends Screen {
 		}
 
 		graphics.renderItem(ItemIcons.stack(selected.itemId()), x + 10, y + 47);
-		graphics.drawString(font, font.plainSubstrByWidth(selected.item(), 220), x + 30, y + 52, 0xFF55AAFF, false);
+		graphics.drawString(font, font.plainSubstrByWidth(selected.item(), 220), x + 30, y + 52, Theme.current().accent(), false);
 		graphics.drawString(font, selected.winner().isEmpty() ? "No winner"
 				: "Winner: " + selected.winner() + " with " + Auction.money(selected.winnerBid()), x + 10, y + 65, 0xFF55FF55, false);
 		graphics.drawString(font, "Collected: " + Auction.money(selected.collected()), x + 10, y + 78, 0xFFFFFFFF, false);
@@ -282,10 +328,10 @@ public class HistoryScreen extends Screen {
 		int y = top();
 		int w = panelWidth();
 		int h = panelHeight();
-		graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, ACCENT);
-		graphics.fill(x, y, x + w, y + h, 0xFF16181D);
-		graphics.fill(x, y, x + w, y + 21, BAR);
-		graphics.fill(x, y + h - 24, x + w, y + h, BAR);
+		graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, Theme.current().accent());
+		graphics.fill(x, y, x + w, y + h, Theme.current().panel());
+		graphics.fill(x, y, x + w, y + 21, Theme.current().bar());
+		graphics.fill(x, y + h - 24, x + w, y + h, Theme.current().bar());
 	}
 
 	@Override
@@ -304,20 +350,25 @@ public class HistoryScreen extends Screen {
 		graphics.drawString(font, credit, -font.width(credit), 0, 0xFF888888, false);
 		graphics.pose().popMatrix();
 
-		graphics.drawString(font, title, x + 10, y + 7, ACCENT, true);
+		graphics.drawString(font, title, x + 10, y + 7, Theme.current().accent(), true);
 		graphics.fill(x + w - 18, y + 3, x + w - 4, y + 17, 0xFFA83C3C);
 		graphics.drawCenteredString(font, "x", x + w - 11, y + 5, 0xFFFFFFFF);
 
 		for (int i = 0; i < TABS.length; i++) {
-			int tabX = x + 10 + i * 64;
+			int tabX = x + 10 + i * 56;
 			boolean selected = filter == FILTERS[i];
-			graphics.fill(tabX, y + 27, tabX + 60, y + 43, selected ? ACCENT : 0xFF3A3F4A);
-			graphics.drawString(font, TABS[i], tabX + 30 - font.width(TABS[i]) / 2, y + 31,
+			graphics.fill(tabX, y + 27, tabX + 54, y + 43, selected ? Theme.current().accent() : Theme.current().button());
+			graphics.drawString(font, TABS[i], tabX + 27 - font.width(TABS[i]) / 2, y + 31,
 					selected ? 0xFF10231D : 0xFFFFFFFF, false);
 		}
 
 		if (filter == SETTINGS) {
 			renderSettings(graphics, x, y);
+			return;
+		}
+
+		if (filter == TIMER) {
+			renderTimer(graphics, x, y);
 			return;
 		}
 
@@ -334,7 +385,7 @@ public class HistoryScreen extends Screen {
 		for (int i = scroll; i < Math.min(list.size(), scroll + visibleRows()); i++) {
 			History.Entry entry = list.get(i);
 			int rowY = y + 51 + (i - scroll) * ROW;
-			if ((i - scroll) % 2 == 0) graphics.fill(x + 10, rowY, x + w - 10, rowY + ROW, 0xFF20242C);
+			if ((i - scroll) % 2 == 0) graphics.fill(x + 10, rowY, x + w - 10, rowY + ROW, Theme.current().row());
 			int color = entry.amount().signum() < 0 ? 0xFFFF5555 : 0xFF55FF55;
 			graphics.drawString(font, TIME.format(Instant.ofEpochMilli(entry.time())), x + 14, rowY + 4, 0xFFAAAAAA, false);
 			graphics.drawString(font, IncomeParser.format(entry.amount()), x + 82, rowY + 4, color, false);
@@ -362,6 +413,15 @@ public class HistoryScreen extends Screen {
 
 	private void renderSettings(GuiGraphics graphics, int x, int y) {
 		Config config = DonutProfitClient.config;
+		if (settingsPage == 1) {
+			String[] style = styleLabels();
+			for (int i = 0; i < style.length; i++) {
+				drawButton(graphics, x + 10, y + 52 + i * 22, 180, style[i]);
+			}
+			drawButton(graphics, x + 265, y + 52, 80, "Back");
+			return;
+		}
+		drawButton(graphics, x + 170, y + 142, 175, "Themes & Sounds");
 		String[] labels = {
 				"HUD: " + onOff(config.visible),
 				"Profit: " + onOff(config.showProfit),
@@ -386,12 +446,49 @@ public class HistoryScreen extends Screen {
 		graphics.drawString(font, "Debug writes money messages to latest.log", x + 10, y + 192, 0xFFAAAAAA, false);
 	}
 
+	private static String[] styleLabels() {
+		Config config = DonutProfitClient.config;
+		return new String[]{
+				"Theme: " + Theme.current().name(),
+				"Payment sound: " + onOff(config.soundPayment),
+				"New bid sound: " + onOff(config.soundBid),
+				"Auction end sound: " + onOff(config.soundAuction),
+				"Timer sound: " + onOff(config.soundTimer),
+				"Timer HUD: " + onOff(config.showTimer)
+		};
+	}
+
+	private boolean clickStyle(MouseButtonEvent event) {
+		int x = left();
+		int y = top() + 52;
+		Config config = DonutProfitClient.config;
+		if (inside(event, x + 265, y, 80, 18)) {
+			settingsPage = 0;
+			return true;
+		}
+		for (int i = 0; i < 6; i++) {
+			if (!inside(event, x + 10, y + i * 22, 180, 18)) continue;
+			// switching a sound on plays it once as a preview
+			switch (i) {
+				case 0 -> config.theme = Math.floorMod(config.theme + 1, 5);
+				case 1 -> { config.soundPayment = !config.soundPayment; Sounds.payment(); }
+				case 2 -> { config.soundBid = !config.soundBid; Sounds.newBid(); }
+				case 3 -> { config.soundAuction = !config.soundAuction; Sounds.auctionEnd(); }
+				case 4 -> { config.soundTimer = !config.soundTimer; Sounds.timerEnd(); }
+				default -> config.showTimer = !config.showTimer;
+			}
+			config.save();
+			return true;
+		}
+		return false;
+	}
+
 	private static String onOff(boolean value) {
 		return value ? "On" : "Off";
 	}
 
 	private void drawButton(GuiGraphics graphics, int x, int y, int w, String label) {
-		graphics.fill(x, y, x + w, y + 18, 0xFF3A3F4A);
+		graphics.fill(x, y, x + w, y + 18, Theme.current().button());
 		graphics.drawString(font, label, x + w / 2 - font.width(label) / 2, y + 5, 0xFFFFFFFF, false);
 	}
 
@@ -399,6 +496,12 @@ public class HistoryScreen extends Screen {
 		int x = left();
 		int y = top() + 52;
 		Config config = DonutProfitClient.config;
+		if (settingsPage == 1) return clickStyle(event);
+		if (inside(event, x + 170, y + 90, 175, 18)) {
+			settingsPage = 1;
+			waiting = null;
+			return true;
+		}
 		KeyMapping[] keys = keys();
 		for (int i = 0; i < keys.length; i++) {
 			if (inside(event, x + 265, y + i * 22, 80, 18)) {
@@ -444,10 +547,11 @@ public class HistoryScreen extends Screen {
 				return true;
 			}
 			for (int i = 0; i < TABS.length; i++) {
-				if (inside(event, x + 10 + i * 64, y + 27, 60, 16)) {
+				if (inside(event, x + 10 + i * 56, y + 27, 54, 16)) {
 					filter = FILTERS[i];
 					waiting = null;
 					auctionView = 0;
+					settingsPage = 0;
 					updateInputs();
 					scroll = 0;
 					return true;
@@ -455,6 +559,7 @@ public class HistoryScreen extends Screen {
 			}
 			if (filter == SETTINGS && clickSettings(event)) return true;
 			if (filter == AUCTION && clickAuction(event)) return true;
+			if (filter == TIMER && clickTimer(event)) return true;
 		}
 		return super.mouseClicked(event, doubleClick);
 	}

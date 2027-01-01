@@ -33,6 +33,8 @@ public class DonutProfitClient implements ClientModInitializer {
 	/** the current or last auction, null if there is none */
 	static Auction auction;
 	static AuctionLog auctionLog;
+	/** the running countdown, null if there is none */
+	static CountdownTimer timer;
 
 	private static IncomeParser parser;
 	private static IncomeParser spentParser;
@@ -78,7 +80,10 @@ public class DonutProfitClient implements ClientModInitializer {
 
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
 				Identifier.fromNamespaceAndPath("donutprofit", "auction_end"),
-				(graphics, tickCounter) -> EndMessage.draw(graphics));
+				(graphics, tickCounter) -> {
+					EndMessage.draw(graphics);
+					TimerMessage.draw(graphics);
+				});
 
 		// default key H, can be changed under Options > Controls
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("donutprofit", "main"));
@@ -92,6 +97,11 @@ public class DonutProfitClient implements ClientModInitializer {
 		// opened one tick later, otherwise closing the chat would close the screen again
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (auction != null && !auction.running(System.currentTimeMillis())) saveAuction();
+			if (timer != null && !timer.running(System.currentTimeMillis())) {
+				TimerMessage.show(timer.name());
+				Sounds.timerEnd();
+				timer = null;
+			}
 			while (streakUpKey.consumeClick()) streak++;
 			while (streakResetKey.consumeClick()) streak = 0;
 			while (historyKey.consumeClick()) {
@@ -117,6 +127,7 @@ public class DonutProfitClient implements ClientModInitializer {
 		if (result != null) {
 			auctionLog.add(result);
 			EndMessage.show(result);
+			Sounds.auctionEnd();
 		}
 	}
 
@@ -151,10 +162,16 @@ public class DonutProfitClient implements ClientModInitializer {
 			String player = History.playerName(line);
 			if (auction != null && player != null && auction.running(now)) {
 				// payments during an auction belong to the auction, not to the payment history
-				if (amount.signum() > 0) auction.payment(player, amount, now);
+				if (amount.signum() > 0) {
+					Auction.Bid before = auction.leader();
+					auction.payment(player, amount, now);
+					if (java.util.Objects.equals(before, auction.leader())) Sounds.payment();
+					else Sounds.newBid();
+				}
 				else auction.sent(player, amount.negate());
 			} else {
 				history.add(now, amount, line);
+				if (player != null && amount.signum() > 0) Sounds.payment();
 			}
 		}
 	}

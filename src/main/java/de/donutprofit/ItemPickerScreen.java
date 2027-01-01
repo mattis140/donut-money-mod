@@ -88,7 +88,7 @@ public class ItemPickerScreen extends Screen {
 		for (int i = scroll * columns(); i < Math.min(matches.size(), (scroll + rows()) * columns()); i++) {
 			int x = left + i % columns() * CELL;
 			int y = TOP + (i / columns() - scroll) * CELL;
-			graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, i == hovered ? 0xFF66FFCC : 0xFF3A3F4A);
+			graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, i == hovered ? Theme.current().accent() : Theme.current().button());
 			graphics.renderItem(new ItemStack(matches.get(i)), x + 2, y + 2);
 		}
 
